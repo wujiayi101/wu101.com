@@ -10,6 +10,7 @@ import matter from 'gray-matter';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const POSTS_DIR = join(root, 'content', 'blog');
+const TOOLS_DIR = join(root, 'content', 'tools');
 const PUBLIC_DIR = join(root, 'public');
 const OUT_DIR = join(root, 'dist');
 
@@ -44,6 +45,7 @@ ${canonical ? `<link rel="canonical" href="${esc(canonical)}">` : ''}
   <a class="site-title" href="/">${esc(SITE_TITLE)}</a>
   <nav>
     <a href="/blog/">Blog</a>
+    <a href="/tools/">Tools</a>
   </nav>
 </header>
 <main>
@@ -84,6 +86,7 @@ function renderHome() {
     <p class="home-tagline">${esc(SITE_DESCRIPTION)}</p>
     <nav class="home-nav">
       <a href="/blog/">Blog</a>
+      <a href="/tools/">Tools</a>
       <a href="/cv/">CV</a>
       <a href="https://www.linkedin.com/in/wu101" rel="me noopener">LinkedIn</a>
     </nav>
@@ -266,6 +269,35 @@ li::before{content:"";position:absolute;left:0;top:.62em;width:5px;height:5px;bo
 `;
 }
 
+function loadTools() {
+  if (!existsSync(TOOLS_DIR)) return [];
+  return readdirSync(TOOLS_DIR)
+    .filter((f) => f.endsWith('.md'))
+    .map((file) => {
+      const slug = file.replace(/\.md$/, '');
+      const raw = readFileSync(join(TOOLS_DIR, file), 'utf8');
+      const { data } = matter(raw);
+      return { slug, data };
+    })
+    .sort((a, b) => (a.data.title || '').localeCompare(b.data.title || ''));
+}
+
+function renderToolsIndex(tools) {
+  const items = tools
+    .map(
+      (t) => `<li>
+  <a class="post-link" href="${esc(t.data.url)}" rel="noopener noreferrer">${esc(t.data.title)}</a>
+  <div class="post-meta">${esc(t.data.description || '')}</div>
+</li>`
+    )
+    .join('\n');
+  return `<h1>Tools</h1>
+<p>Small utilities I&rsquo;ve built.</p>
+<ul class="post-list">
+${items}
+</ul>`;
+}
+
 function loadPosts() {
   return readdirSync(POSTS_DIR)
     .filter((f) => f.endsWith('.md'))
@@ -345,6 +377,7 @@ mkdirSync(OUT_DIR, { recursive: true });
 if (existsSync(PUBLIC_DIR)) cpSync(PUBLIC_DIR, OUT_DIR, { recursive: true });
 
 const posts = loadPosts();
+const tools = loadTools();
 
 // / = minimal landing page
 write(
@@ -371,6 +404,17 @@ write(
   })
 );
 
+// /tools = tools index
+write(
+  'tools/index.html',
+  layout({
+    title: `Tools — ${SITE_TITLE}`,
+    description: 'Small utilities built by Wu Jiayi.',
+    canonical: `${SITE_URL}/tools/`,
+    body: renderToolsIndex(tools),
+  })
+);
+
 for (const p of posts) {
   write(
     `blog/${p.slug}/index.html`,
@@ -386,4 +430,4 @@ for (const p of posts) {
 write('rss.xml', renderRss(posts));
 write('CNAME', 'wu101.com\n');
 
-console.log(`Built ${posts.length} posts -> dist/`);
+console.log(`Built ${posts.length} posts, ${tools.length} tools -> dist/`);
