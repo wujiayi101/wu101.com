@@ -87,6 +87,15 @@ function renderHome() {
       <a href="/cv/">CV</a>
       <a href="https://www.linkedin.com/in/wu101" rel="me noopener">LinkedIn</a>
     </nav>
+    <section class="home-tools" aria-labelledby="home-tools-heading">
+      <h2 id="home-tools-heading" class="home-tools-title">Tools</h2>
+      <ul class="tool-list">
+        <li>
+          <a class="tool-link" href="https://fmtkit.pages.dev/" rel="noopener">FmtKit</a>
+          <p class="tool-desc">Format and view JSON, YAML, and CSV in the browser.</p>
+        </li>
+      </ul>
+    </section>
   </section>
 </main>`;
 }

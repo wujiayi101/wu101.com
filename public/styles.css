@@ -185,3 +185,36 @@ th { background: var(--code-bg); }
   transition: transform 0.18s ease;
 }
 .home-nav a:hover::after { transform: scaleX(1); }
+
+.home-tools {
+  margin-top: 2.5rem;
+  padding-top: 1.75rem;
+  border-top: 1px solid var(--border);
+}
+.home-tools-title {
+  margin: 0 0 1rem;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+  font-weight: 700;
+}
+.tool-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.tool-list li + li { margin-top: 1rem; }
+.tool-link {
+  font-size: 1.05rem;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--fg);
+}
+.tool-link:hover { color: var(--accent); }
+.tool-desc {
+  margin: 0.25rem 0 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
