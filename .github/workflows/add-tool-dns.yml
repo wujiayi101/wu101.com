@@ -1,0 +1,59 @@
+name: Add tool DNS
+
+on:
+  workflow_dispatch:
+    inputs:
+      subdomain:
+        description: Subdomain under wu101.com (e.g. pixpdf)
+        required: true
+        type: string
+      target:
+        description: CNAME target (e.g. pixpdf.pages.dev)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  add-cname:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ensure DNS CNAME record
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          subdomain="${{ inputs.subdomain }}"
+          target="${{ inputs.target }}"
+          fqdn="${subdomain}.wu101.com"
+
+          zone_id=$(curl -sS "https://api.cloudflare.com/client/v4/zones?name=wu101.com" \
+            -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+            | jq -r '.result[0].id')
+          if [ -z "$zone_id" ] || [ "$zone_id" = "null" ]; then
+            echo "::error::Could not find DNS zone for wu101.com. Token needs Zone:Read on wu101.com."
+            exit 1
+          fi
+
+          existing=$(curl -sS "https://api.cloudflare.com/client/v4/zones/${zone_id}/dns_records?type=CNAME&name=${fqdn}" \
+            -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+            | jq -r '.result[0].id // empty')
+
+          if [ -n "$existing" ]; then
+            echo "CNAME record ${fqdn} already exists"
+            exit 0
+          fi
+
+          response=$(curl -sS -X POST "https://api.cloudflare.com/client/v4/zones/${zone_id}/dns_records" \
+            -H "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+            -H "Content-Type: application/json" \
+            --data "{
+              \"type\": \"CNAME\",
+              \"name\": \"${subdomain}\",
+              \"content\": \"${target}\",
+              \"proxied\": true,
+              \"ttl\": 1
+            }")
+          echo "$response" | jq .
+          echo "$response" | jq -e '.success' > /dev/null
+          echo "Created CNAME ${fqdn} -> ${target}"
